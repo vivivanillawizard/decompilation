@@ -1,0 +1,1184 @@
+{
+ "id": "watl",
+ "name": "Western Atlantic",
+ "format_version": 1,
+ "generated_by": "tools/make_basin.py",
+ "generated_utc": "2026-12-11T06:02:51Z",
+ "bounds_nominal": {
+  "lon_w": -100.0,
+  "lon_e": -35.0,
+  "lat_s": 5.0,
+  "lat_n": 47.0
+ },
+ "bounds": {
+  "lon_w": -100.0,
+  "lon_e": -35.0,
+  "lat_s": 5.0,
+  "lat_n": 47.018955,
+  "note": "exact cell-edge bounds; south edge anchored at nominal lat_s, north edge = lat_of_y(y_south + ny*D)"
+ },
+ "D_deg": 0.1,
+ "D_km_equator": 11.1195,
+ "nx": 650,
+ "ny": 484,
+ "projection": {
+  "type": "mercator",
+  "units": "Mercator x and y in degrees of equatorial arc; x = longitude",
+  "y_of_lat": "y = degrees(ln(tan(pi/4 + radians(lat)/2)))",
+  "lat_of_y": "lat = degrees(2*atan(exp(radians(y))) - pi/2)",
+  "y_south_edge_deg": 5.006358305299131,
+  "y_north_edge_deg": 53.406358305299136,
+  "col_to_lon": "lon_i = lon_w + (i + 0.5) * D   (cell centre, i = 0..nx-1, west to east)",
+  "row_to_lat": "lat_j = lat_of_y(y_north_edge_deg - (j + 0.5) * D)   (cell centre, j = 0 is NORTH)",
+  "map_factor": "m = 1/cos(lat); true cell size = D * 111.195 km * cos(lat)",
+  "equatorial_km_per_deg": 111.195
+ },
+ "layout": {
+  "order": "row-major [ny][nx], row 0 = NORTH edge, column 0 = WEST edge",
+  "endianness": "little",
+  "cell_value": "cell average / value at cell centre"
+ },
+ "files": {
+  "land.u8": {
+   "dtype": "uint8",
+   "shape": [
+    484,
+    650
+   ],
+   "units": "land fraction * 255",
+   "source": "Natural Earth 10m land + 10m minor islands, minus 50m lakes",
+   "processing": "polygons rasterised in Mercator at 4x4 sub-cells, averaged; lakes count as water",
+   "land_cells_gt_half": 81953,
+   "any_land_cells": 85079
+  },
+  "coast.bin": {
+   "source": "0.5 contour of the smoothed land.u8 (see method): a deliberately coarse overlay that matches the physics land mask; no lake shores",
+   "format": "little-endian: char[4] 'TCCL'; u32 version(=1); u32 n_lines; u32 n_points; f32 lon_min, lat_min, lon_max, lat_max (clip box) [32-byte header]; then n_lines x {u32 n_points_in_line, u32 kind (0 sea coast; 1 = lake shore reserved, not emitted)}; then n_points x {f32 lon, f32 lat} (lines concatenated in order). Rings are closed (first == last point) unless cut by the clip box. lon is continuous in the basin's convention (wpac may exceed 180).",
+   "n_lines": 24,
+   "n_points": 607,
+   "clip_box": [
+    -100.0,
+    5.0,
+    -35.0,
+    47.01895531715961
+   ],
+   "method": "land.u8 with inland lakes filled -> Gaussian smooth (sigma 1.0 cell) -> marching-squares 0.5 contour on cell centres -> drop closed rings < 1.5 cells -> 2x Chaikin -> Douglas-Peucker 0.5 cell -> clip to domain"
+  },
+  "elev.f16": {
+   "dtype": "float16 (IEEE 754 half)",
+   "shape": [
+    484,
+    650
+   ],
+   "units": "m above sea level, 0 over water",
+   "source": "AWS Open Data Terrarium tiles z6 (Mapzen/Tilezen; SRTM, GMTED, ETOPO1 et al.)",
+   "tiles": 120,
+   "missing_tiles": 0,
+   "processing": "bilinear at 4x4 sub-cells, max(e,0), cell mean, one [1,2,1] binomial pass, 0 where land.u8 == 0",
+   "stats_land": {
+    "min": 0.0,
+    "max": 3928.261,
+    "mean": 312.505
+   }
+  },
+  "sst.f16": {
+   "dtype": "float16 (IEEE 754 half)",
+   "shape": [
+    484,
+    650
+   ],
+   "units": "degC, Aug-Sep mean; defined everywhere (land = nearest ocean)",
+   "source": "NOAA OISST v2.1 (AVHRR-only) daily 0.25 deg, AWS Open Data noaa-cdr-sea-surface-temp-optimum-interpolation-pds",
+   "days_averaged": 35,
+   "dates": [
+    "2020-08-01",
+    "2020-08-11",
+    "2020-08-21",
+    "2020-08-31",
+    "2020-09-10",
+    "2020-09-20",
+    "2020-09-30",
+    "2021-08-01",
+    "2021-08-11",
+    "2021-08-21",
+    "2021-08-31",
+    "2021-09-10",
+    "2021-09-20",
+    "2021-09-30",
+    "2022-08-01",
+    "2022-08-11",
+    "2022-08-21",
+    "2022-08-31",
+    "2022-09-10",
+    "2022-09-20",
+    "2022-09-30",
+    "2023-08-01",
+    "2023-08-11",
+    "2023-08-21",
+    "2023-08-31",
+    "2023-09-10",
+    "2023-09-20",
+    "2023-09-30",
+    "2024-08-01",
+    "2024-08-11",
+    "2024-08-21",
+    "2024-08-31",
+    "2024-09-10",
+    "2024-09-20",
+    "2024-09-30"
+   ],
+   "processing": "arithmetic mean of sampled days; land/ice gaps filled on the 0.25 deg grid by iterative nearest-ocean dilation; bilinear to cell centres",
+   "stats_ocean": {
+    "min": 13.023,
+    "max": 30.94,
+    "mean": 27.364
+   }
+  },
+  "sst_mm.f16": {
+   "dtype": "float16 (IEEE 754 half)",
+   "shape": [
+    12,
+    176,
+    270
+   ],
+   "units": "K: monthly-mean SST minus the Aug-Sep mean of sst.f16 (same years and Aug-Sep sample days)",
+   "grid": {
+    "type": "regular lat-lon (native OISST 0.25 deg), row 0 = NORTH, column 0 = WEST",
+    "lon_w_centre": -101.125,
+    "lat_n_centre": 47.875,
+    "dlon": 0.25,
+    "dlat": 0.25,
+    "nlon": 270,
+    "nlat": 176
+   },
+   "month_centre_doy": [
+    11.0,
+    42.0,
+    70.0,
+    101.0,
+    131.0,
+    162.0,
+    192.0,
+    223.0,
+    254.0,
+    284.0,
+    315.0,
+    345.0
+   ],
+   "time_interpolation": "linear between month_centre_doy (day of year, Jan 1 = 1), cyclic",
+   "source": "NOAA OISST v2.1 (AVHRR-only) daily 0.25 deg, AWS Open Data noaa-cdr-sea-surface-temp-optimum-interpolation-pds",
+   "years": [
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+   ],
+   "days_per_month": [
+    1,
+    11,
+    21
+   ],
+   "files_per_month": [
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15,
+    15
+   ],
+   "processing": "arithmetic mean of the sampled days per month; land/ice gaps filled by iterative nearest-ocean dilation (as sst.f16); minus the identically filled Aug-Sep mean",
+   "stats_anomaly_ocean_by_month": [
+    {
+     "min": -21.473,
+     "max": 0.6,
+     "mean": -4.807
+    },
+    {
+     "min": -22.29,
+     "max": 1.309,
+     "mean": -5.35
+    },
+    {
+     "min": -21.275,
+     "max": 1.93,
+     "mean": -5.389
+    },
+    {
+     "min": -19.033,
+     "max": 1.965,
+     "mean": -4.922
+    },
+    {
+     "min": -15.356,
+     "max": 1.983,
+     "mean": -3.963
+    },
+    {
+     "min": -11.708,
+     "max": 1.041,
+     "mean": -2.507
+    },
+    {
+     "min": -6.308,
+     "max": 1.68,
+     "mean": -0.997
+    },
+    {
+     "min": -1.135,
+     "max": 1.891,
+     "mean": 0.052
+    },
+    {
+     "min": -0.937,
+     "max": 1.117,
+     "mean": 0.071
+    },
+    {
+     "min": -6.737,
+     "max": 1.302,
+     "mean": -0.861
+    },
+    {
+     "min": -12.676,
+     "max": 0.857,
+     "mean": -2.263
+    },
+    {
+     "min": -19.14,
+     "max": 0.132,
+     "mean": -3.64
+    }
+   ]
+  }
+ },
+ "row_lat_deg": [
+  46.98486,
+  46.91659,
+  46.84824,
+  46.77981,
+  46.71128,
+  46.64267,
+  46.57397,
+  46.50519,
+  46.43632,
+  46.36736,
+  46.29831,
+  46.22918,
+  46.15995,
+  46.09065,
+  46.02125,
+  45.95177,
+  45.8822,
+  45.81254,
+  45.7428,
+  45.67296,
+  45.60305,
+  45.53304,
+  45.46295,
+  45.39277,
+  45.3225,
+  45.25214,
+  45.1817,
+  45.11117,
+  45.04055,
+  44.96985,
+  44.89906,
+  44.82818,
+  44.75721,
+  44.68616,
+  44.61502,
+  44.54379,
+  44.47248,
+  44.40107,
+  44.32958,
+  44.25801,
+  44.18634,
+  44.11459,
+  44.04275,
+  43.97083,
+  43.89881,
+  43.82671,
+  43.75453,
+  43.68225,
+  43.60989,
+  43.53744,
+  43.46491,
+  43.39228,
+  43.31957,
+  43.24678,
+  43.17389,
+  43.10092,
+  43.02786,
+  42.95471,
+  42.88148,
+  42.80816,
+  42.73476,
+  42.66126,
+  42.58768,
+  42.51401,
+  42.44026,
+  42.36642,
+  42.29249,
+  42.21847,
+  42.14437,
+  42.07018,
+  41.99591,
+  41.92154,
+  41.84709,
+  41.77256,
+  41.69793,
+  41.62323,
+  41.54843,
+  41.47355,
+  41.39858,
+  41.32352,
+  41.24838,
+  41.17315,
+  41.09783,
+  41.02243,
+  40.94694,
+  40.87137,
+  40.79571,
+  40.71996,
+  40.64413,
+  40.56821,
+  40.4922,
+  40.41611,
+  40.33993,
+  40.26366,
+  40.18731,
+  40.11088,
+  40.03435,
+  39.95774,
+  39.88105,
+  39.80427,
+  39.7274,
+  39.65045,
+  39.57341,
+  39.49629,
+  39.41908,
+  39.34178,
+  39.2644,
+  39.18694,
+  39.10938,
+  39.03175,
+  38.95403,
+  38.87622,
+  38.79832,
+  38.72035,
+  38.64228,
+  38.56413,
+  38.4859,
+  38.40758,
+  38.32918,
+  38.25069,
+  38.17212,
+  38.09346,
+  38.01472,
+  37.93589,
+  37.85698,
+  37.77798,
+  37.6989,
+  37.61973,
+  37.54048,
+  37.46115,
+  37.38173,
+  37.30223,
+  37.22264,
+  37.14297,
+  37.06321,
+  36.98337,
+  36.90345,
+  36.82344,
+  36.74335,
+  36.66318,
+  36.58292,
+  36.50258,
+  36.42216,
+  36.34165,
+  36.26106,
+  36.18038,
+  36.09962,
+  36.01878,
+  35.93786,
+  35.85685,
+  35.77576,
+  35.69459,
+  35.61333,
+  35.532,
+  35.45058,
+  35.36907,
+  35.28749,
+  35.20582,
+  35.12407,
+  35.04224,
+  34.96033,
+  34.87833,
+  34.79625,
+  34.71409,
+  34.63185,
+  34.54953,
+  34.46712,
+  34.38464,
+  34.30207,
+  34.21942,
+  34.13669,
+  34.05388,
+  33.97099,
+  33.88802,
+  33.80496,
+  33.72183,
+  33.63862,
+  33.55532,
+  33.47195,
+  33.38849,
+  33.30495,
+  33.22134,
+  33.13764,
+  33.05387,
+  32.97001,
+  32.88607,
+  32.80206,
+  32.71797,
+  32.63379,
+  32.54954,
+  32.46521,
+  32.3808,
+  32.2963,
+  32.21174,
+  32.12709,
+  32.04236,
+  31.95756,
+  31.87267,
+  31.78771,
+  31.70267,
+  31.61756,
+  31.53236,
+  31.44709,
+  31.36174,
+  31.27631,
+  31.1908,
+  31.10522,
+  31.01956,
+  30.93382,
+  30.848,
+  30.76211,
+  30.67614,
+  30.5901,
+  30.50398,
+  30.41778,
+  30.33151,
+  30.24516,
+  30.15873,
+  30.07223,
+  29.98565,
+  29.899,
+  29.81227,
+  29.72547,
+  29.63859,
+  29.55164,
+  29.46461,
+  29.3775,
+  29.29033,
+  29.20307,
+  29.11575,
+  29.02835,
+  28.94087,
+  28.85332,
+  28.7657,
+  28.678,
+  28.59023,
+  28.50239,
+  28.41447,
+  28.32648,
+  28.23842,
+  28.15029,
+  28.06208,
+  27.9738,
+  27.88545,
+  27.79702,
+  27.70853,
+  27.61996,
+  27.53132,
+  27.44261,
+  27.35382,
+  27.26497,
+  27.17604,
+  27.08705,
+  26.99798,
+  26.90884,
+  26.81964,
+  26.73036,
+  26.64101,
+  26.55159,
+  26.4621,
+  26.37254,
+  26.28292,
+  26.19322,
+  26.10346,
+  26.01362,
+  25.92372,
+  25.83375,
+  25.74371,
+  25.6536,
+  25.56342,
+  25.47318,
+  25.38286,
+  25.29248,
+  25.20203,
+  25.11152,
+  25.02094,
+  24.93029,
+  24.83957,
+  24.74879,
+  24.65794,
+  24.56703,
+  24.47605,
+  24.385,
+  24.29389,
+  24.20271,
+  24.11147,
+  24.02016,
+  23.92879,
+  23.83735,
+  23.74585,
+  23.65428,
+  23.56265,
+  23.47096,
+  23.3792,
+  23.28738,
+  23.1955,
+  23.10355,
+  23.01154,
+  22.91946,
+  22.82733,
+  22.73513,
+  22.64287,
+  22.55054,
+  22.45816,
+  22.36571,
+  22.2732,
+  22.18063,
+  22.088,
+  21.99531,
+  21.90256,
+  21.80975,
+  21.71688,
+  21.62394,
+  21.53095,
+  21.4379,
+  21.34479,
+  21.25162,
+  21.15839,
+  21.0651,
+  20.97175,
+  20.87835,
+  20.78489,
+  20.69137,
+  20.59779,
+  20.50415,
+  20.41046,
+  20.31671,
+  20.2229,
+  20.12904,
+  20.03512,
+  19.94114,
+  19.84711,
+  19.75302,
+  19.65888,
+  19.56468,
+  19.47042,
+  19.37611,
+  19.28175,
+  19.18733,
+  19.09286,
+  18.99834,
+  18.90376,
+  18.80912,
+  18.71444,
+  18.6197,
+  18.5249,
+  18.43006,
+  18.33516,
+  18.24021,
+  18.14521,
+  18.05016,
+  17.95506,
+  17.8599,
+  17.76469,
+  17.66944,
+  17.57413,
+  17.47877,
+  17.38336,
+  17.28791,
+  17.1924,
+  17.09684,
+  17.00124,
+  16.90558,
+  16.80988,
+  16.71413,
+  16.61833,
+  16.52248,
+  16.42659,
+  16.33065,
+  16.23466,
+  16.13862,
+  16.04254,
+  15.94641,
+  15.85024,
+  15.75401,
+  15.65775,
+  15.56144,
+  15.46508,
+  15.36868,
+  15.27223,
+  15.17574,
+  15.07921,
+  14.98263,
+  14.88601,
+  14.78934,
+  14.69263,
+  14.59588,
+  14.49909,
+  14.40225,
+  14.30537,
+  14.20845,
+  14.11149,
+  14.01449,
+  13.91744,
+  13.82036,
+  13.72323,
+  13.62607,
+  13.52886,
+  13.43162,
+  13.33433,
+  13.23701,
+  13.13965,
+  13.04225,
+  12.94481,
+  12.84733,
+  12.74981,
+  12.65226,
+  12.55467,
+  12.45704,
+  12.35938,
+  12.26168,
+  12.16394,
+  12.06617,
+  11.96836,
+  11.87052,
+  11.77264,
+  11.67472,
+  11.57677,
+  11.47879,
+  11.38077,
+  11.28272,
+  11.18464,
+  11.08652,
+  10.98837,
+  10.89019,
+  10.79197,
+  10.69373,
+  10.59545,
+  10.49714,
+  10.39879,
+  10.30042,
+  10.20202,
+  10.10358,
+  10.00512,
+  9.90663,
+  9.8081,
+  9.70955,
+  9.61097,
+  9.51236,
+  9.41372,
+  9.31505,
+  9.21635,
+  9.11763,
+  9.01888,
+  8.9201,
+  8.8213,
+  8.72247,
+  8.62361,
+  8.52473,
+  8.42582,
+  8.32689,
+  8.22793,
+  8.12895,
+  8.02994,
+  7.93091,
+  7.83185,
+  7.73278,
+  7.63367,
+  7.53455,
+  7.4354,
+  7.33623,
+  7.23704,
+  7.13782,
+  7.03859,
+  6.93933,
+  6.84005,
+  6.74075,
+  6.64144,
+  6.5421,
+  6.44274,
+  6.34336,
+  6.24396,
+  6.14455,
+  6.04511,
+  5.94566,
+  5.84619,
+  5.7467,
+  5.64719,
+  5.54767,
+  5.44813,
+  5.34857,
+  5.249,
+  5.14941,
+  5.04981
+ ],
+ "climatology": {
+  "zonal_mean_u": {
+   "layer1": {
+    "const": 0.0,
+    "terms": [
+     {
+      "amp": -7.0,
+      "lat": 15.0,
+      "width": 8.0,
+      "winter": {
+       "amp": -7.5,
+       "lat": 14.0
+      }
+     },
+     {
+      "amp": 6.0,
+      "lat": 44.0,
+      "width": 6.0,
+      "winter": {
+       "amp": 9.5,
+       "lat": 38.0
+      }
+     }
+    ]
+   },
+   "layer2": {
+    "const": 0.0,
+    "terms": [
+     {
+      "amp": -6.0,
+      "lat": 14.0,
+      "width": 7.0,
+      "winter": {
+       "lat": 13.0
+      }
+     },
+     {
+      "amp": 10.0,
+      "lat": 44.0,
+      "width": 7.0,
+      "winter": {
+       "amp": 13.0,
+       "lat": 36.0
+      }
+     }
+    ]
+   },
+   "layer3": {
+    "const": 1.0,
+    "winter": {
+     "const": 2.0
+    },
+    "terms": [
+     {
+      "amp": -5.0,
+      "lat": 10.0,
+      "width": 8.0,
+      "winter": {
+       "amp": -3.0,
+       "lat": 5.0
+      }
+     },
+     {
+      "amp": 22.0,
+      "lat": 45.0,
+      "width": 7.0,
+      "winter": {
+       "amp": 28.0,
+       "lat": 35.0
+      }
+     }
+    ]
+   }
+  },
+  "wind_features": [
+   {
+    "name": "Caribbean low-level jet",
+    "layer": "layer1",
+    "u": {
+     "amp": -6.0,
+     "lon": -75.0,
+     "lat": 14.5,
+     "sx": 9.0,
+     "sy": 3.0
+    },
+    "v": null,
+    "note": "total |u| ~11-13 m/s near 75W 14.5N at 925 hPa"
+   },
+   {
+    "name": "Gulf of Mexico / Great Plains southerly return flow",
+    "layer": "layer1",
+    "u": null,
+    "v": {
+     "amp": 5.0,
+     "lon": -97.0,
+     "lat": 27.0,
+     "sx": 4.0,
+     "sy": 7.0,
+     "season": "fast",
+     "winter": {
+      "amp": 1.0
+     }
+    }
+   },
+   {
+    "name": "Saharan air layer easterly jet (AEJ tail)",
+    "layer": "layer2",
+    "u": {
+     "amp": -4.0,
+     "lon": -38.0,
+     "lat": 16.0,
+     "sx": 10.0,
+     "sy": 4.0,
+     "winter": {
+      "amp": -1.0,
+      "lat": 10.0
+     }
+    },
+    "v": null
+   }
+  ],
+  "slp": {
+   "base_hPa": 1012.0,
+   "terms": [
+    {
+     "amp": 12.0,
+     "lon": -38.0,
+     "lat": 34.0,
+     "sx": 30.0,
+     "sy": 10.0,
+     "name": "Bermuda-Azores high (centre ~1024 hPa just E of basin)",
+     "winter": {
+      "amp": 10.0,
+      "lon": -28.0,
+      "lat": 30.0,
+      "sx": 28.0,
+      "sy": 9.0
+     },
+     "note_winter": "strongest and furthest west in July (~1025-1026 hPa, 35N 40W); Jan ~1022 hPa near 30N 25-30W"
+    },
+    {
+     "amp": -3.0,
+     "lon": -67.0,
+     "lat": 9.0,
+     "sx": 60.0,
+     "sy": 5.0,
+     "name": "equatorial/ITCZ trough",
+     "season": "slow",
+     "winter": {
+      "lat": 4.0
+     },
+     "note_winter": "Atlantic ITCZ ~8-10N in Aug-Sep, ~2-4N in Mar-Apr"
+    },
+    {
+     "amp": -4.0,
+     "lon": -103.0,
+     "lat": 31.0,
+     "sx": 8.0,
+     "sy": 7.0,
+     "name": "Mexican/SW-US heat low (west edge)",
+     "winter": {
+      "amp": 4.0
+     },
+     "note_winter": "winter: cool continental high over Mexico / Texas (~1020 hPa)"
+    },
+    {
+     "amp": -7.0,
+     "lon": -50.0,
+     "lat": 55.0,
+     "sx": 40.0,
+     "sy": 8.0,
+     "name": "Icelandic-low tail / storm track (north edge)",
+     "season": "mid",
+     "winter": {
+      "amp": -10.0
+     },
+     "note_winter": "Icelandic low ~996 hPa in Jan, ~1010 in Aug (tail only)"
+    }
+   ]
+  },
+  "subtropical_ridge": {
+   "center_lon": -38.0,
+   "center_lat": 34.0,
+   "central_slp_hPa": 1024.0,
+   "axis_lat_layer1": 32.0,
+   "western_extent_lon": -80.0,
+   "axis_lat_layer3": 28.0,
+   "note": "Bermuda high; ridge axis ~30-32N at low levels; steering easterlies south of it, recurvature north of it"
+  },
+  "jet": {
+   "layer3_lat": 45.0,
+   "layer3_peak_ms": 23.0,
+   "width_deg": 7.0,
+   "layer1_westerlies_lat": 44.0,
+   "baroclinic_zone_lat": [
+    38.0,
+    47.0
+   ],
+   "winter": {
+    "layer3_lat": 35.0,
+    "layer3_peak_ms": 30.0
+   },
+   "note": "summer jet; drives extratropical cyclones/fronts across the north. Winter (Jan-Feb): 32-35N, ~40 m/s zonal mean"
+  },
+  "itcz": {
+   "axis": [
+    [
+     -100.0,
+     11.0
+    ],
+    [
+     -85.0,
+     9.0
+    ],
+    [
+     -70.0,
+     8.0
+    ],
+    [
+     -55.0,
+     8.5
+    ],
+    [
+     -35.0,
+     10.0
+    ]
+   ],
+   "half_width_deg": 3.0,
+   "layer1_convergence": "moderate"
+  },
+  "tutt": {
+   "axis": [
+    [
+     -40.0,
+     33.0
+    ],
+    [
+     -55.0,
+     27.0
+    ],
+    [
+     -70.0,
+     21.0
+    ]
+   ],
+   "layer": "layer3",
+   "half_width": 5.0,
+   "peak_wind": 9.0,
+   "sense": "cyclonic",
+   "winter": {
+    "peak_wind": 0.0
+   },
+   "note": "mid-Atlantic upper trough; source of shear and upper lows"
+  },
+  "upper_anticyclones": [
+   {
+    "name": "Mexican/Gulf upper high",
+    "lon": -98.0,
+    "lat": 25.0,
+    "radius": 10.0,
+    "peak_wind": 8.0,
+    "layer": "layer3",
+    "sense": "anticyclonic",
+    "winter": {
+     "peak_wind": 0.0
+    }
+   }
+  ],
+  "mid_level_rh": {
+   "layer": "layer2",
+   "base": 0.55,
+   "winter": {
+    "base": 0.47
+   },
+   "terms": [
+    {
+     "amp": -0.15,
+     "lon": -40.0,
+     "lat": 21.0,
+     "sx": 10.0,
+     "sy": 5.0,
+     "winter": {
+      "amp": -0.1,
+      "lat": 17.0
+     },
+     "name": "Saharan air layer (dry, east): Aug-Sep mean north of the wave track; outbreaks are episodic"
+    },
+    {
+     "amp": -0.15,
+     "lon": -95.0,
+     "lat": 30.0,
+     "sx": 10.0,
+     "sy": 6.0,
+     "name": "subsidence over Texas/N Mexico",
+     "season": "fast",
+     "winter": {
+      "amp": -0.05
+     }
+    },
+    {
+     "amp": 0.15,
+     "lon": -80.0,
+     "lat": 12.0,
+     "sx": 10.0,
+     "sy": 4.0,
+     "name": "SW Caribbean moist",
+     "winter": {
+      "amp": 0.05,
+      "lat": 9.0
+     }
+    },
+    {
+     "amp": 0.06,
+     "lon": -55.0,
+     "lat": 13.0,
+     "sx": 25.0,
+     "sy": 7.0,
+     "name": "main development region mid levels (reanalysis 0.58-0.62)",
+     "winter": {
+      "amp": -0.04
+     },
+     "note_winter": "winter-spring trade-wind subsidence, 600 hPa RH ~0.4"
+    },
+    {
+     "amp": 0.06,
+     "lon": -50.0,
+     "lat": 9.0,
+     "sx": 20.0,
+     "sy": 3.0,
+     "name": "ITCZ moist band",
+     "winter": {
+      "lat": 4.0
+     }
+    }
+   ]
+  },
+  "convective_temperature": {
+   "units": "K",
+   "base": 0.0,
+   "note": "Free-tropospheric temperature adjustment for saturated theta_e only. The slow seasonal index reduces it to zero at the winter extreme. See docs/DYNAMICS.md, WATL convection.",
+   "terms": [
+    {
+     "amp": -1.8,
+     "lon": -50.0,
+     "lat": 17.0,
+     "sx": 15.0,
+     "sy": 5.0,
+     "winter": {
+      "amp": 0.0
+     },
+     "name": "Cooler free troposphere along the main development region under the Atlantic trough"
+    },
+    {
+     "amp": 1.2,
+     "lon": -70.0,
+     "lat": 13.5,
+     "sx": 7.0,
+     "sy": 3.5,
+     "winter": {
+      "amp": 0.0
+     },
+     "name": "Stronger trade inversion under the Caribbean low-level jet"
+    }
+   ]
+  },
+  "easterly_waves": {
+   "enter": "east boundary",
+   "lat_center": 13.0,
+   "lat_halfwidth": 5.0,
+   "period_days": 3.5,
+   "wavelength_km": 2500,
+   "phase_speed_ms": -8.0,
+   "winter": {
+    "amp_scale": 0.1,
+    "lat_center": 9.0
+   },
+   "note_winter": "African easterly waves mostly Jun-Oct (AEJ season); amp_scale multiplies the wave amplitudes and the moist pouch",
+   "v_amp_ms": {
+    "layer1": 2.0,
+    "layer2": 3.5,
+    "layer3": 1.0
+   },
+   "note": "African-easterly-wave-like disturbances, low-amplitude random phase",
+   "events": {
+    "radius_km": 500,
+    "interval_days": 3.5,
+    "interval_spread_days": 1.0,
+    "lat_jitter_deg": 2.0,
+    "amp_range": [
+     0.6,
+     1.4
+    ],
+    "v_amp_ms": {
+     "layer1": 1.5,
+     "layer2": 4.0,
+     "layer3": 0.0
+    },
+    "pouch_q2": 0.3,
+    "pouch_q1": 0.03,
+    "note": "discrete AEW troughs (tc-sim params ewEvents, ewPouch): Gaussian mid-level (layer-2) vortex, e-folding radius radius_km, weak low-level trough, random timing (interval +- spread), latitude and amplitude; moist pouch = fractional q2 / q1 excess at the trough centre. Without this block the continuous train above is used"
+   }
+  },
+  "sst_features": "in sst.f16 (OISST): Gulf Stream front, Loop Current, Caribbean warm pool, cool shelf/upwelling off the NE US and Canada",
+  "schema": {
+   "coordinates": "lon in degrees east (wpac uses continuous 110..180, east of the antimeridian would be >180), lat in degrees north",
+   "units": {
+    "wind": "m/s (u eastward, v northward)",
+    "pressure": "hPa (sea-level)",
+    "rh": "fraction 0..1",
+    "lengths": "degrees of lon/lat unless suffixed _km",
+    "time": "suffix _days/_hours"
+   },
+   "layers": {
+    "layer1": "boundary layer, ~sfc-850 hPa (represent by ~925 hPa)",
+    "layer2": "lower-middle troposphere, ~850-450 hPa (represent by ~600 hPa)",
+    "layer3": "upper troposphere, ~450-150 hPa (represent by ~200 hPa)"
+   },
+   "gauss": "{amp, lat, width}: amp * exp(-((lat - lat0)/width)^2)",
+   "gauss2d": "{amp, lon, lat, sx, sy}: amp * exp(-((lon - lon0)/sx)^2 - ((lat - lat0)/sy)^2)",
+   "profile": "{const, terms:[gauss...]} -> const + sum(terms); a function of latitude only",
+   "polyline": "[[lon, lat], ...] piecewise-linear in lon; clamp beyond ends",
+   "vortex_line": "{axis: polyline, half_width, peak_wind}: streamfunction psi = -s * A * exp(-(d/half_width)^2), d = distance (deg) to the axis, A chosen so max |V| = peak_wind; s = +1 cyclonic, -1 anticyclonic",
+   "vortex": "{lon, lat, radius, peak_wind, sense}: Gaussian-streamfunction vortex, max wind at ~radius/sqrt(2)"
+  },
+  "season": "Aug-Sep mean",
+  "relaxation": {
+   "tau_days": 7.0,
+   "lowpass_scale_km": 1500,
+   "note": "nudge only the large-scale (coarse-mip) state; eddies stay free"
+  },
+  "sponge": {
+   "width_cells": 20,
+   "tau_edge_hours": 1.0,
+   "profile": "cos^2 ramp from edge to interior"
+  },
+  "reference_slp_hPa": 1013.0
+ }
+}
